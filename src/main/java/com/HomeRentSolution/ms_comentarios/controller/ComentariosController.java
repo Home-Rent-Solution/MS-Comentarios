@@ -3,6 +3,7 @@ package com.HomeRentSolution.ms_comentarios.controller;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosRequestDTO;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosResponseDTO;
 import com.HomeRentSolution.ms_comentarios.service.ComentariosService;
+import com.HomeRentSolution.ms_comentarios.dto.ComentarioPublicoDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -50,6 +51,18 @@ public class ComentariosController {
     )
     public ResponseEntity<List<ComentariosResponseDTO>> getComentarios(){
         return ResponseEntity.ok(comentariosService.mostrarComentarios());
+    }
+
+    //GET /comentarios/propiedad/{idPropiedad}
+    @GetMapping("propiedad/{idPropiedad}")
+    @Operation(
+            summary = "Listar las reseñas de una propiedad",
+            description = "Reseñas públicas de una propiedad, de la más nueva a la más antigua, " +
+                    "con el nombre abreviado del autor."
+    )
+    public ResponseEntity<List<ComentarioPublicoDTO>> getPorPropiedad(
+            @PathVariable("idPropiedad") Long idPropiedad){
+        return ResponseEntity.ok(comentariosService.comentariosDePropiedad(idPropiedad));
     }
 
     //GET /comentarios/id
@@ -115,7 +128,13 @@ public class ComentariosController {
                             description = "Datos estructurados requeridos para publicar el comentario",
                             required = true
                     )
-            @Valid @RequestBody ComentariosRequestDTO dto){
+            @Valid @RequestBody ComentariosRequestDTO dto,
+            @RequestHeader(value = "X-Usuario-Rol", required = false) String rol,
+            @RequestHeader(value = "X-Usuario-Correo", required = false) String correo){
+        // si publica un inquilino, la reseña queda a su nombre aunque envíe otro idInquilino
+        if ("INQUILINO".equals(rol)) {
+            dto.setIdInquilino(comentariosService.idInquilinoPorCorreo(correo));
+        }
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(comentariosService.save(dto));
