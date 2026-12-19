@@ -18,8 +18,8 @@ public class ComentariosRequestDTO {
             message = "La puntuacion minima es 1"
     )
     @Max(
-            value = 10,
-            message = "La puntuacion maxima es 10"
+            value = 5,
+            message = "La puntuacion maxima es 5"
     )
     private Integer puntuacion;
 
@@ -33,6 +33,5 @@ public class ComentariosRequestDTO {
     @NotNull(message = "El id de la propiedad es obligatorio")
     private Long idPropiedad;
 
-    @NotNull(message = "El id del inquilino es obligatorio")
     private Long idInquilino;
 }
