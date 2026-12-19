@@ -2,8 +2,10 @@ package com.HomeRentSolution.ms_comentarios.service;
 
 import com.HomeRentSolution.ms_comentarios.client.InquilinoClient;
 import com.HomeRentSolution.ms_comentarios.client.PropiedadClient;
+import com.HomeRentSolution.ms_comentarios.client.ReservaClient;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosRequestDTO;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosResponseDTO;
+import com.HomeRentSolution.ms_comentarios.dto.ReservaDTO;
 import com.HomeRentSolution.ms_comentarios.model.Comentarios;
 import com.HomeRentSolution.ms_comentarios.repository.ComentariosRepository;
 import feign.FeignException;
@@ -37,6 +39,9 @@ public class ComentariosServiceTest {
 
     @MockitoBean
     private PropiedadClient propiedadClient;
+
+    @MockitoBean
+    private ReservaClient reservaClient;
 
     // TESTS CRUD
 
@@ -114,6 +119,8 @@ public class ComentariosServiceTest {
         // Simulamos que el inquilino está habilitado y la propiedad existe
         when(inquilinoClient.validarInquilino(2L)).thenReturn(true);
         when(propiedadClient.validarPropiedad(10L)).thenReturn(new Object());
+        // y que el inquilino 2 tiene una reserva confirmada de la propiedad 10
+        when(reservaClient.listarReservas()).thenReturn(List.of(new ReservaDTO(10L, 2L, "CONFIRMADA")));
         when(comentariosRepository.save(any(Comentarios.class))).thenReturn(comentarioGuardado);
         ComentariosResponseDTO resultado = comentariosService.save(request);
         assertNotNull(resultado);
@@ -124,6 +131,32 @@ public class ComentariosServiceTest {
         assertEquals(
                 5,
                 resultado.getPuntuacion()
+        );
+    }
+
+    @Test
+    public void testSave_SinArriendo() {
+        ComentariosRequestDTO request = new ComentariosRequestDTO(
+                5,
+                "Quiero opinar",
+                10L,
+                2L
+        );
+        when(inquilinoClient.validarInquilino(2L)).thenReturn(true);
+        when(propiedadClient.validarPropiedad(10L)).thenReturn(new Object());
+        // solo tiene una reserva pendiente: no cuenta como arriendo
+        when(reservaClient.listarReservas()).thenReturn(List.of(new ReservaDTO(10L, 2L, "PENDIENTE")));
+
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            comentariosService.save(request);
+        });
+        assertEquals(
+                "Solo puedes comentar propiedades que hayas arrendado",
+                exception.getMessage()
+        );
+        verify(
+                comentariosRepository,
+                never()).save(any()
         );
     }
 

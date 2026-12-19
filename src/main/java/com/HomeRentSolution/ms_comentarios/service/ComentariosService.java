@@ -2,6 +2,8 @@ package com.HomeRentSolution.ms_comentarios.service;
 
 import com.HomeRentSolution.ms_comentarios.client.InquilinoClient;
 import com.HomeRentSolution.ms_comentarios.client.PropiedadClient;
+import com.HomeRentSolution.ms_comentarios.client.ReservaClient;
+import com.HomeRentSolution.ms_comentarios.dto.ComentarioPublicoDTO;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosRequestDTO;
 import com.HomeRentSolution.ms_comentarios.dto.ComentariosResponseDTO;
 import com.HomeRentSolution.ms_comentarios.model.Comentarios;
@@ -11,22 +13,32 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class ComentariosService {
+
     private final ComentariosRepository comentariosRepository;
     private final InquilinoClient inquilinoClient;
     private final PropiedadClient propiedadClient;
+    private final ReservaClient reservaClient;
 
+    // Estados de reserva que cuentan como "arrendó la propiedad"
+    private static final Set<String> ESTADOS_ARRENDADA = Set.of("CONFIRMADA", "FINALIZADA");
 
     @Autowired
-    public ComentariosService(ComentariosRepository comentariosRepository, InquilinoClient inquilinoClient, PropiedadClient propiedadClient) {
+    public ComentariosService(ComentariosRepository comentariosRepository, InquilinoClient inquilinoClient,
+                              PropiedadClient propiedadClient, ReservaClient reservaClient) {
         this.comentariosRepository = comentariosRepository;
         this.inquilinoClient = inquilinoClient;
         this.propiedadClient = propiedadClient;
+        this.reservaClient = reservaClient;
     }
 
     private ComentariosResponseDTO mapToDTO(Comentarios comentario){
@@ -81,6 +93,18 @@ public class ComentariosService {
         }
     }
 
+    // ¿El inquilino tiene una reserva confirmada o finalizada de esta propiedad?
+    private boolean haArrendado(Long idInquilino, Long idPropiedad) {
+        try {
+            return reservaClient.listarReservas().stream().anyMatch(reserva ->
+                    idInquilino.equals(reserva.getIdInquilino())
+                            && idPropiedad.equals(reserva.getIdPropiedad())
+                            && ESTADOS_ARRENDADA.contains(reserva.getEstadoReserva()));
+        } catch (FeignException e) {
+            throw new RuntimeException("No se puede conectar con ms-reservas: " + e.getMessage());
+        }
+    }
+
     //***CRUD***
     //GET /comentarios
     public List<ComentariosResponseDTO> mostrarComentarios(){
@@ -101,8 +125,17 @@ public class ComentariosService {
 
     //POST /comentarios
     public ComentariosResponseDTO save(ComentariosRequestDTO dto){
+        if (dto.getIdInquilino() == null) {
+            throw new RuntimeException("El id del inquilino es obligatorio");
+        }
         validarInquilino(dto.getIdInquilino());
         validarPropiedad(dto.getIdPropiedad());
+        if (!haArrendado(dto.getIdInquilino(), dto.getIdPropiedad())) {
+            throw new RuntimeException("Solo puedes comentar propiedades que hayas arrendado");
+        }
+        if (comentariosRepository.existsByIdPropiedadAndIdInquilino(dto.getIdPropiedad(), dto.getIdInquilino())) {
+            throw new RuntimeException("Ya publicaste un comentario para esta propiedad");
+        }
         return mapToDTO(comentariosRepository.save(mapToEntity(dto)));
     }
 
@@ -127,5 +160,37 @@ public class ComentariosService {
             throw new RuntimeException("El comentario con ID: " + idComentario + " no existe");
         }
         comentariosRepository.deleteById(idComentario);
+    }
+
+    // id del inquilino a partir del correo de la sesión
+    public Long idInquilinoPorCorreo(String correo) {
+        try {
+            return inquilinoClient.obtenerPorEmail(correo).getIdInquilino();
+        } catch (FeignException e) {
+            throw new RuntimeException("No se encontró el perfil de inquilino de " + correo);
+        }
+    }
+
+    // GET /comentarios/propiedad/{id}: reseñas públicas, de la más nueva a la más antigua
+    public List<ComentarioPublicoDTO> comentariosDePropiedad(Long idPropiedad) {
+        Map<Long, String> autores = new HashMap<>(); // cada inquilino se consulta una sola vez
+        return comentariosRepository.findByIdPropiedad(idPropiedad).stream()
+                .sorted(Comparator.comparing(Comentarios::getIdComentario).reversed())
+                .map(c -> new ComentarioPublicoDTO(
+                        c.getIdComentario(),
+                        c.getPuntuacion(),
+                        c.getComentario(),
+                        autores.computeIfAbsent(c.getIdInquilino(), this::nombreAbreviado)))
+                .collect(Collectors.toList());
+    }
+
+    // "Camila Rojas Pérez" → "Camila R."; si MS-Inquilinos no responde, "Inquilino"
+    private String nombreAbreviado(Long idInquilino) {
+        try {
+            String[] partes = inquilinoClient.obtenerInquilino(idInquilino).getNombre().trim().split("\\s+");
+            return partes.length == 1 ? partes[0] : partes[0] + " " + partes[1].charAt(0) + ".";
+        } catch (Exception e) {
+            return "Inquilino";
+        }
     }
 }

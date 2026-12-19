@@ -41,14 +41,14 @@ public class ComentariosControllerTest {
         // Configura los objetos DTO de ejemplo antes de cada prueba
         comentarioResponse = new ComentariosResponseDTO(
                 1L,
-                10,
+                5,
                 "Excelente lugar, muy limpio y buena ubicación.",
                 10L,
                 5L
         );
 
         comentarioRequest = new ComentariosRequestDTO(
-                10,
+                5,
                 "Excelente lugar, muy limpio y buena ubicación.",
                 5L,
                 5L
@@ -65,7 +65,7 @@ public class ComentariosControllerTest {
                 .andExpect(jsonPath("$[0].idComentario").value(1))
                 .andExpect(jsonPath("$[0].idPropiedad").value(10))
                 .andExpect(jsonPath("$[0].idInquilino").value(5))
-                .andExpect(jsonPath("$[0].puntuacion").value(10))
+                .andExpect(jsonPath("$[0].puntuacion").value(5))
                 .andExpect(jsonPath("$[0].comentario")
                         .value("Excelente lugar, muy limpio y buena ubicación."));
     }
@@ -78,7 +78,7 @@ public class ComentariosControllerTest {
                 .andExpect(jsonPath("$.idComentario").value(1))
                 .andExpect(jsonPath("$.comentario")
                         .value("Excelente lugar, muy limpio y buena ubicación."))
-                .andExpect(jsonPath("$.puntuacion").value(10));
+                .andExpect(jsonPath("$.puntuacion").value(5));
     }
 
     @Test
