@@ -19,6 +19,8 @@ ms:
     url: ${MS_INQUILINOS_URL:http://localhost:8083}
   propiedades:
     url: ${MS_PROPIEDADES_URL:http://localhost:8081}
+  reservas:
+    url: ${MS_RESERVAS_URL:http://localhost:8084}
 
 server:
   port: 8080
@@ -102,6 +104,8 @@ ms:
     url: http://localhost:9999
   propiedades:
     url: http://localhost:9999
+  reservas:
+    url: http://localhost:9999
 
 ---
 
@@ -130,4 +134,6 @@ ms:
     url: ${MS_INQUILINOS_URL}
   propiedades:
     url: ${MS_PROPIEDADES_URL}
+  reservas:
+    url: ${MS_RESERVAS_URL}
 
