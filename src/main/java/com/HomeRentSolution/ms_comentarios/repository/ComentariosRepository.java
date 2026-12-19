@@ -22,5 +22,8 @@ public interface ComentariosRepository extends JpaRepository<Comentarios, Long>{
     // Buscar por puntuacion
     @Query("SELECT c FROM Comentarios c WHERE c.puntuacion = :puntuacion ORDER BY c.idComentario")
     List<Comentarios> findByPuntuacion(@Param("puntuacion") Integer puntuacion);
+
+    // ¿Este inquilino ya comentó esta propiedad?
+    boolean existsByIdPropiedadAndIdInquilino(Long idPropiedad, Long idInquilino);
 }
 
