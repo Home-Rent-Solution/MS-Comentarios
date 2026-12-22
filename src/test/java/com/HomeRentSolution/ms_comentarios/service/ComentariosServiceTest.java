@@ -8,8 +8,6 @@ import com.HomeRentSolution.ms_comentarios.dto.ComentariosResponseDTO;
 import com.HomeRentSolution.ms_comentarios.dto.ReservaDTO;
 import com.HomeRentSolution.ms_comentarios.model.Comentarios;
 import com.HomeRentSolution.ms_comentarios.repository.ComentariosRepository;
-import com.HomeRentSolution.ms_comentarios.client.ReservaClient;
-import com.HomeRentSolution.ms_comentarios.dto.ReservaDTO;
 import feign.FeignException;
 import feign.Request;
 import org.junit.jupiter.api.Test;
