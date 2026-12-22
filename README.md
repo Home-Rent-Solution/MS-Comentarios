@@ -1,32 +1,81 @@
-### 💬 `README.md` para **ms-comentarios** (Puerto 8090)
+# MS-Comentarios
 
-```markdown
-# 💬 HomeRentSolution - Microservicio de Comentarios (ms-comentarios)
+Microservicio de **reseñas y puntuaciones** de [Home Rent Solution](https://github.com/Home-Rent-Solution). Guarda las reseñas de 1 a 5 estrellas que los inquilinos dejan sobre las propiedades que arrendaron. El [frontend](https://github.com/HomeRentSolutionII/homerentsolution-web) las muestra en el detalle de cada propiedad.
 
-Este microservicio se encarga de centralizar las calificaciones, reseñas y comentarios que los inquilinos dejan sobre las propiedades una vez finalizadas las estadías.
+## Reglas de negocio
 
----
+- Cualquier visitante puede leer las reseñas de una propiedad, sin iniciar sesión.
+- Solo publica un **inquilino que arrendó la propiedad**: necesita una reserva **Confirmada** o **Finalizada** de ella, lo que se consulta a MS-Reservas.
+- **Una reseña por inquilino y propiedad.**
+- El autor se toma de la sesión: el API Gateway envía el correo del usuario en la cabecera `X-Usuario-Correo`. No importa qué id de inquilino mande el cliente.
+- El autor se muestra abreviado: "Camila Rojas" → "Camila R.".
 
-## 🛠️ Tecnologías y Requisitos
+## Endpoints
 
-* **Java:** 25
-* **Framework:** Spring Boot 4.0.6
-* **Base de Datos:** MySQL 8.x (vía Spring Data JPA)
-* **Documentación:** Springdoc OpenAPI v2 (Swagger)
+Base: `/api/v1/comentarios`, a través del API Gateway (`http://localhost:8090`).
 
----
+| Método | Ruta | Quién puede | Qué hace |
+|---|---|---|---|
+| GET | `/propiedad/{idPropiedad}` | Cualquiera | Reseñas de una propiedad, de la más nueva a la más antigua, con el autor abreviado |
+| POST | `/` | Inquilino | Publica una reseña, aplicando las reglas de arriba |
+| GET | `/` | Administrador | Lista todas las reseñas |
+| GET | `/{idComentario}` | Administrador | Una reseña por su id |
+| PUT | `/{idComentario}` | Administrador | Edita una reseña |
+| DELETE | `/{idComentario}` | Administrador | Borra una reseña |
 
-## ⚙️ Configuración del Entorno (`application.yml`)
+Ejemplo para publicar:
 
-El servicio cuenta con una arquitectura de perfiles dinámicos:
-* **Perfil `dev` (Desarrollo):** Conectado a la base de datos `db_comentarios_dev`.
-* **Perfil `test` (Pruebas):** Entorno aislado para pruebas unitarias y de integración.
+```http
+POST /api/v1/comentarios
+Authorization: Bearer <token de un inquilino>
+Content-Type: application/json
 
-### Puerto de Escucha:
-* **Local:** `http://localhost:8090`
+{ "idPropiedad": 2, "puntuacion": 5, "comentario": "Excelente ubicación y muy limpia." }
+```
 
----
+Si no se cumple una regla, responde **400** con el motivo, por ejemplo `{"error": "Solo puedes comentar propiedades que hayas arrendado"}` o `{"error": "Ya publicaste un comentario para esta propiedad"}`.
 
-## 🚀 Instalación y Despliegue Local
+## Modelo de datos
 
-1. Asegúrate de tener creada la base de datos en tu MySQL local: `db_comentarios_dev`.
+Base `db_comentarios`, tabla `comentarios`:
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id_comentario` | BIGINT | Clave primaria, autoincremental |
+| `puntuacion` | INT | De 1 a 5, obligatoria |
+| `comentario` | VARCHAR(500) | Obligatorio |
+| `id_propiedad` | BIGINT | Id de la propiedad en MS-Propiedades |
+| `id_inquilino` | BIGINT | Id del inquilino en MS-Inquilinos |
+
+Cada microservicio tiene su propia base, así que no hay claves foráneas entre ellas: las referencias se validan llamando al servicio dueño de cada dato.
+
+## Comunicación con otros servicios (OpenFeign)
+
+| Servicio | Para qué |
+|---|---|
+| MS-Inquilinos (:8083) | Valida que el inquilino exista y no esté bloqueado; obtiene su id a partir del correo y su nombre para mostrarlo |
+| MS-Propiedades (:8081) | Valida que la propiedad exista |
+| MS-Reservas (:8084) | Comprueba que el inquilino arrendó la propiedad |
+
+## Cómo levantarlo
+
+Requisitos: **Java 25** y **MySQL** (usuario `root` sin contraseña, o la URL en la variable `DB_URL`).
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+- Puerto: **8080**.
+- Crea la base `db_comentarios` si no existe y la primera vez carga 3 reseñas de ejemplo.
+- Swagger: http://localhost:8080/doc/swagger-ui.html, o el de todos los servicios en http://localhost:8090/swagger-ui.html.
+- Para el sistema completo, ver el repo [Infraestructura](https://github.com/Home-Rent-Solution/Infraestructura).
+
+## Pruebas
+
+Pruebas unitarias del servicio y del controlador con JUnit 5, Mockito y MockMvc, sobre H2 en memoria (perfil `test`).
+
+**Pendiente:** con Java 25 no corren todavía, porque la versión de Mockito que trae Spring Boot 3.4.5 no es compatible con Java 25.
+
+## Tecnologías
+
+Java 25 · Spring Boot 3.4.5 · Spring Data JPA · MySQL 8 · OpenFeign · Eureka Client · springdoc-openapi (Swagger) · Lombok · JUnit 5 · Mockito · H2
