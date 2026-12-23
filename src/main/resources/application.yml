@@ -79,14 +79,14 @@ spring:
 
   # Base de datos MySQL de pruebas
   datasource:
-    url: jdbc:h2:mem:comentarios_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:mem:comentarios_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password:
     driver-class-name: org.h2.Driver
 
   # Limpieza absoluta de tablas en cada ejecuciÃƒÂ³n de test
   jpa:
-    database-platform: org.hibernate.dialect.MySQLDialect
+    database-platform: org.hibernate.dialect.H2Dialect
     show-sql: false
     hibernate:
       ddl-auto: create-drop
