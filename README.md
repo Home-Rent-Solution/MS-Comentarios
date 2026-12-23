@@ -1,5 +1,7 @@
 # MS-Comentarios
 
+[![CI](https://github.com/Home-Rent-Solution/MS-Comentarios/actions/workflows/ci.yml/badge.svg)](https://github.com/Home-Rent-Solution/MS-Comentarios/actions/workflows/ci.yml)
+
 Microservicio de **reseñas y puntuaciones** de [Home Rent Solution](https://github.com/Home-Rent-Solution). Guarda las reseñas de 1 a 5 estrellas que los inquilinos dejan sobre las propiedades que arrendaron. El [frontend](https://github.com/HomeRentSolutionII/homerentsolution-web) las muestra en el detalle de cada propiedad.
 
 ## Reglas de negocio
@@ -72,9 +74,11 @@ Requisitos: **Java 25** y **MySQL** (usuario `root` sin contraseña, o la URL en
 
 ## Pruebas
 
-Pruebas unitarias del servicio y del controlador con JUnit 5, Mockito y MockMvc, sobre H2 en memoria (perfil `test`).
+```powershell
+.\mvnw.cmd test
+```
 
-**Pendiente:** con Java 25 no corren todavía, porque la versión de Mockito que trae Spring Boot 3.4.5 no es compatible con Java 25.
+17 pruebas con JUnit 5, Mockito y MockMvc (servicio, controlador y arranque de la aplicación), sobre H2 en memoria (perfil `test`). Se ejecutan solas en cada push con GitHub Actions.
 
 ## Tecnologías
 
